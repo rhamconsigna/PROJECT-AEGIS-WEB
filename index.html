@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>AEGIS Tactical Radar System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080F14; --s1:#101A20; --s2:#142229; --s3:#0B1419;
+  --line:#1C2D35; --line2:#29404A; --line3:#3A5560;
+  --green:#73F5A6; --green2:#3EAA7A; --cyan:#55C7D8; --amber:#E7AB52; --red:#E45D5D;
+  --t1:#E2EBE8; --t2:#91A4A8; --t3:#61767C;
+  --sans:"IBM Plex Sans",system-ui,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--t1)}
+body{font-family:var(--sans);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.label{font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--t2)}
+
+.cmd{display:flex;align-items:stretch;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:0 20px;background:var(--s1);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;padding:10px 0}
+.brand svg{flex:none}
+.brand-name{font-size:14px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.brand-name span{color:var(--t3);margin:0 4px}
+.brand-name em{font-style:normal;color:var(--t2);font-weight:500}
+.brand-sub{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--t3);margin-top:2px}
+.sys{display:flex;margin:0}
+.sys>div{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:8px 16px;border-left:1px solid var(--line);min-width:96px}
+.sys dt{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--t3)}
+.sys dd{margin:0;font-family:var(--mono);font-size:12.5px;font-weight:500;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.ind{width:7px;height:7px;border-radius:50%;background:var(--t3);flex:none}
+[data-tone="ok"]{color:var(--green)} [data-tone="ok"] .ind{background:var(--green);box-shadow:0 0 0 3px rgba(115,245,166,.14)}
+[data-tone="warn"]{color:var(--amber)} [data-tone="warn"] .ind{background:var(--amber)}
+[data-tone="bad"]{color:var(--red)} [data-tone="bad"] .ind{background:var(--red)}
+[data-tone="info"]{color:var(--cyan)} [data-tone="info"] .ind{background:var(--cyan)}
+[data-tone="idle"]{color:var(--t2)}
+
+.page{max-width:1600px;margin:0 auto;padding:14px 20px 32px}
+
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 0;padding:8px 10px;background:var(--s1);border:1px solid var(--line);border-radius:3px;margin-bottom:12px}
+.tgroup{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:0 14px}
+.tgroup+.tgroup{border-left:1px solid var(--line)}
+.tgroup>.label{color:var(--t3);margin-right:2px}
+.btn{height:32px;padding:0 14px;border:1px solid var(--line2);background:var(--s2);color:var(--t1);border-radius:3px;font-size:13px;font-weight:500;letter-spacing:.02em;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
+.btn:hover{background:#1A2C35;border-color:var(--line3)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn-primary{background:rgba(62,170,122,.14);border-color:var(--green2);color:var(--green);font-weight:600;min-width:104px}
+.btn-primary:hover{background:rgba(62,170,122,.24);border-color:var(--green)}
+.btn-primary.is-open{background:var(--s2);border-color:var(--line3);color:var(--t1)}
+.btn-primary.is-open:hover{border-color:var(--red);color:var(--red);background:rgba(228,93,93,.08)}
+#btnDemo[aria-pressed="true"]{border-color:var(--amber);color:var(--amber);background:rgba(231,171,82,.1)}
+.btn-sm{height:28px;padding:0 11px;font-size:12px}
+.sel{display:flex;align-items:center;gap:8px}
+.sel>span{font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--t2)}
+select{height:32px;background:var(--s3);border:1px solid var(--line2);border-radius:3px;padding:0 28px 0 10px;font-family:var(--mono);font-size:12.5px;appearance:none;cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,var(--t2) 50%),linear-gradient(135deg,var(--t2) 50%,transparent 50%);
+  background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+select:hover{border-color:var(--line3)}
+select:disabled{opacity:.45;cursor:not-allowed}
+select option{background:var(--s1)}
+.sw{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--t2);user-select:none}
+.sw input{appearance:none;margin:0;width:30px;height:16px;border-radius:8px;background:#1B2A31;border:1px solid var(--line2);position:relative;cursor:pointer;transition:background .15s,border-color .15s}
+.sw input::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--t3);transition:transform .15s,background .15s}
+.sw input:checked{background:rgba(62,170,122,.3);border-color:var(--green2)}
+.sw input:checked::after{transform:translateX(14px);background:var(--green)}
+.sw:hover{color:var(--t1)}
+
+.alert,.notice{margin:0 0 12px;padding:9px 14px;border:1px solid;border-left-width:3px;border-radius:3px;font-size:13px}
+.alert{border-color:rgba(228,93,93,.45);border-left-color:var(--red);background:rgba(228,93,93,.07);color:#F2C2C2}
+.notice{display:none;border-color:rgba(231,171,82,.4);border-left-color:var(--amber);background:rgba(231,171,82,.06);color:#F1D9B0}
+
+.panel{background:var(--s1);border:1px solid var(--line);border-radius:3px;min-width:0}
+.ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:38px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.ph h2{margin:0;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--t1)}
+.ph h2 .sep{color:var(--t3);margin:0 5px;font-weight:400}
+.ph h2 .dyn{color:var(--t2)}
+.ph .right{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--t2)}
+.tag{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 8px;border:1px solid currentColor;border-radius:2px;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+
+.work{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(300px,1fr);gap:12px;align-items:stretch}
+@media (max-width:1020px){.work{grid-template-columns:minmax(0,1fr)}}
+.u{text-transform:none;letter-spacing:0}
+
+.scope{display:flex;flex-direction:column}
+.viewport{position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-start;margin:10px;background:var(--s3);border:1px solid var(--line)}
+.corner{position:absolute;width:12px;height:12px;border-color:var(--green2);border-style:solid;opacity:.8;pointer-events:none}
+.corner.tl{top:-1px;left:-1px;border-width:2px 0 0 2px}
+.corner.tr{top:-1px;right:-1px;border-width:2px 2px 0 0}
+.corner.bl{bottom:-1px;left:-1px;border-width:0 0 2px 2px}
+.corner.br{bottom:-1px;right:-1px;border-width:0 2px 2px 0}
+#wrap{width:100%}
+canvas{display:block;width:100%}
+.ov{position:absolute;top:12px;display:flex;flex-direction:column;gap:4px;font-family:var(--mono);font-size:11px;pointer-events:none}
+.ov-l{left:14px}
+.ov-r{right:14px;align-items:flex-end}
+.ov>div{display:flex;gap:10px;align-items:baseline}
+.ov span{color:var(--t3);letter-spacing:.08em;text-transform:uppercase;font-size:10px;font-weight:600}
+.ov b{font-weight:500;color:var(--t1);min-width:62px;text-align:right}
+.ov-l b{text-align:left}
+.empty{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(380px,84%);padding:14px 16px;text-align:center;background:rgba(8,15,20,.9);border:1px solid var(--line2);color:var(--t2);font-size:13px}
+.empty strong{display:block;margin-bottom:4px;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--t1)}
+.scope-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 14px 10px;font-size:12px;color:var(--t3)}
+@media (max-width:620px){
+  .ov{position:static;flex-direction:row;flex-wrap:wrap;gap:6px 16px;padding:8px 10px 0}
+  .ov-r{align-items:center}
+  .ov b{min-width:0}
+}
+
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.tb{padding:14px}
+.primary{padding-bottom:14px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+.big{display:flex;align-items:baseline;gap:8px;line-height:1}
+.big b{font-family:var(--mono);font-size:52px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.big span{font-family:var(--mono);font-size:18px;color:var(--t2)}
+.sig{display:inline-flex;margin-top:10px}
+.rows{margin:0}
+.rows>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px solid rgba(28,45,53,.7)}
+.rows>div:last-child{border-bottom:0}
+.rows dt{color:var(--t2);font-size:13px}
+.rows dd{margin:0;font-family:var(--mono);font-size:13px;font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.rows dd small{color:var(--t3);font-size:11px;margin-left:3px;font-weight:400}
+.rows dd.warn{color:var(--amber)}
+.dev-name{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:12px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.dev-name b{font-size:17px;font-weight:600;letter-spacing:.01em}
+.dev-note{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--t2)}
+.dev-note:empty{display:none}
+.sys dd span{max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.pkt-label{margin:12px 0 5px}
+code.raw{display:block;min-height:30px;padding:6px 9px;background:var(--s3);border:1px solid var(--line);border-radius:2px;font-family:var(--mono);font-size:12px;color:var(--green);word-break:break-all}
+code.raw.err{color:var(--red)}
+code.raw:empty::before{content:"None yet";color:var(--t3)}
+
+.term{margin-top:12px}
+.tstats{display:flex;flex-wrap:wrap;margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--t2)}
+.tstats>span{padding:0 12px;border-left:1px solid var(--line)}
+.tstats>span:first-child{border-left:0}
+.tstats b{color:var(--t1);font-weight:500;margin-left:6px}
+.tbtns{display:flex;gap:6px}
+.tw{overflow-x:auto;background:var(--s3)}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:#0E1A20;color:var(--t2);font-family:var(--sans);font-size:10.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;text-align:right;padding:8px 14px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td{text-align:right;padding:5px 14px;border-bottom:1px solid rgba(28,45,53,.6);white-space:nowrap;color:var(--t1)}
+th:first-child,td:first-child{text-align:left}
+td:first-child{color:var(--t2)}
+tbody tr:nth-child(even) td{background:rgba(20,34,41,.35)}
+tbody tr:hover td{background:rgba(85,199,216,.06)}
+tbody tr:first-child td{color:var(--green)}
+tbody tr:first-child td:first-child{color:var(--green2)}
+.chk{display:inline-block;min-width:40px;padding:1px 6px;border:1px solid;border-radius:2px;font-size:11px;text-align:center}
+.chk.ok{color:var(--green2);border-color:rgba(62,170,122,.45)}
+.chk.warn{color:var(--amber);border-color:rgba(231,171,82,.5)}
+td.none{text-align:center;color:var(--t3);padding:22px;font-family:var(--sans);background:none!important}
+
+@media (max-width:860px){
+  .sys{flex-wrap:wrap;width:100%;border-top:1px solid var(--line)}
+  .sys>div{flex:1 1 30%;border-left:0;padding:8px 0}
+}
+@media (max-width:620px){
+  .cmd{padding:0 14px}
+  .page{padding:12px 12px 28px}
+  .tgroup{padding:4px 6px}
+  .tgroup+.tgroup{border-left:0;border-top:1px solid var(--line);width:100%;padding-top:10px}
+  .toolbar{gap:8px}
+  .big b{font-size:44px}
+  .tstats{margin-left:0;width:100%}
+  .tstats>span:first-child{padding-left:0}
+  .brand-name{white-space:normal}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="cmd">
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+      <path d="M3 22a12 12 0 0 1 24 0" fill="none" stroke="#3EAA7A" stroke-width="1.5"/>
+      <path d="M8 22a7 7 0 0 1 14 0" fill="none" stroke="#3EAA7A" stroke-width="1.2" opacity=".7"/>
+      <path d="M15 22 L23 13" stroke="#73F5A6" stroke-width="1.6"/>
+      <path d="M2 22h26" stroke="#61767C" stroke-width="1"/>
+      <circle cx="19" cy="15" r="1.8" fill="#73F5A6"/>
+    </svg>
+    <div>
+      <div class="brand-name">AEGIS<span>/</span><em>Tactical radar system</em></div>
+      <div class="brand-sub">Real-time surveillance and target acquisition</div>
+    </div>
+  </div>
+  <dl class="sys" aria-label="System status">
+    <div><dt>Device</dt><dd id="hDev" data-tone="idle"><i class="ind"></i><span id="hDevText">None detected</span></dd></div>
+    <div><dt>Link</dt><dd id="hLink" data-tone="idle"><i class="ind"></i><span id="hLinkText">Not connected</span></dd></div>
+    <div><dt>Serial</dt><dd id="hSerial" data-tone="idle">Closed</dd></div>
+    <div><dt>Mode</dt><dd id="hMode" data-tone="idle">Standby</dd></div>
+    <div><dt>Packets</dt><dd id="hRate" data-tone="idle">0/s</dd></div>
+    <div><dt>Local time</dt><dd id="hClock">--:--:--</dd></div>
+  </dl>
+</header>
+
+<div class="page">
+
+  <div class="toolbar">
+    <div class="tgroup">
+      <span class="label">Link</span>
+      <button class="btn btn-primary" id="btnConnect">Connect</button>
+      <button class="btn" id="btnPick" hidden>Other port</button>
+      <button class="btn" id="btnDemo" aria-pressed="false">Run demo</button>
+      <label class="sel"><span>Baud</span>
+        <select id="baud">
+          <option>9600</option><option>57600</option><option selected>115200</option><option>230400</option><option>256000</option>
+        </select>
+      </label>
+    </div>
+    <div class="tgroup">
+      <span class="label">Display</span>
+      <label class="sel"><span>Range</span>
+        <select id="range">
+          <option value="2000">2 m</option>
+          <option value="5000" selected>5 m</option>
+          <option value="10000">10 m</option>
+          <option value="20000">20 m</option>
+          <option value="70000">70 m</option>
+        </select>
+      </label>
+      <label class="sw"><input type="checkbox" id="optSweep" checked><span>Servo line</span></label>
+      <label class="sw"><input type="checkbox" id="optTrail" checked><span>Trail</span></label>
+    </div>
+  </div>
+
+  <div class="alert" id="alert" role="alert" hidden></div>
+  <div class="notice" id="unsupported">This browser can't open serial ports. Use Chrome or Edge on a computer to connect a board. Demo mode still works here.</div>
+
+  <div class="work">
+    <section class="panel scope">
+      <div class="ph">
+        <h2>Radar scope<span class="sep">/</span><span class="dyn" id="scopeMode">Standby</span></h2>
+        <span class="tag" id="scopeTag" data-tone="idle">No signal</span>
+        <span class="right" id="scopeScale">Rings every 1 m</span>
+      </div>
+      <div class="viewport">
+        <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+        <div class="ov ov-l">
+          <div id="ovS" hidden><span>Servo</span><b id="ovServo"></b></div>
+          <div id="ovX" hidden><span>X / Y</span><b id="ovXY"></b></div>
+        </div>
+        <div class="ov ov-r">
+          <div><span>Range</span><b id="ovRange">5 m</b></div>
+          <div id="ovB" hidden><span>Bearing</span><b id="ovBearing"></b></div>
+          <div id="ovT" hidden><span>Target range</span><b id="ovTgt"></b></div>
+        </div>
+        <div id="wrap"><canvas id="radar" aria-label="Radar scope showing the detected target position"></canvas></div>
+        <div class="empty" id="empty">
+          <strong>No signal</strong>
+          Connect a board or run the demo. Close the Arduino Serial Monitor first, since only one program can use the port.
+        </div>
+      </div>
+      <div class="scope-foot">
+        <span>Sensor at bottom center, facing forward</span>
+        <span>Bearing 000° is straight ahead</span>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="panel">
+        <div class="ph"><h2>Target acquisition<span class="sep">/</span>Telemetry</h2></div>
+        <div class="tb">
+          <div class="primary">
+            <div class="label">Target distance</div>
+            <div class="big" style="margin-top:6px"><b id="rdDist">--</b><span>m</span></div>
+            <div class="sig"><span class="tag" id="sigTag" data-tone="idle"><i class="ind"></i><span id="rdSub">No target</span></span></div>
+          </div>
+          <dl class="rows">
+            <div><dt>Bearing</dt><dd id="tb">--</dd></div>
+            <div><dt>X, left/right</dt><dd id="tx">--</dd></div>
+            <div><dt>Y, forward</dt><dd id="ty">--</dd></div>
+            <div><dt>Distance from firmware</dt><dd id="td">--</dd></div>
+            <div><dt>Distance from X and Y</dt><dd id="tc">--</dd></div>
+            <div><dt>Servo angle</dt><dd id="ts">--</dd></div>
+            <div><dt>Servo pulse width</dt><dd id="tp">--</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="ph"><h2>Device<span class="sep">/</span>USB identification</h2></div>
+        <div class="tb">
+          <div class="dev-name">
+            <b id="devName">No board detected</b>
+            <span class="tag" id="devTag" data-tone="idle" hidden></span>
+          </div>
+          <dl class="rows">
+            <div><dt>Family</dt><dd id="devFamily">--</dd></div>
+            <div><dt>USB interface</dt><dd id="devChip">--</dd></div>
+            <div><dt>USB ID</dt><dd id="devId">--</dd></div>
+            <div><dt>Identified by</dt><dd id="devMatch">--</dd></div>
+          </dl>
+          <p class="dev-note" id="devNote"></p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="ph"><h2>Signal<span class="sep">/</span>Hardware</h2></div>
+        <div class="tb">
+          <dl class="rows">
+            <div><dt>Data source</dt><dd id="sSrc">None</dd></div>
+            <div><dt>Packet rate</dt><dd id="sRate">0<small>/s</small></dd></div>
+            <div><dt>Good packets</dt><dd id="sValid">0</dd></div>
+            <div><dt>Rejected</dt><dd id="sRej">0</dd></div>
+            <div><dt>Distance mismatches</dt><dd id="sMis">0</dd></div>
+          </dl>
+          <div class="label pkt-label">Last good packet</div>
+          <code class="raw" id="lastRaw"></code>
+          <div class="label pkt-label">Last rejected</div>
+          <code class="raw err" id="lastErr"></code>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <section class="panel term">
+    <div class="ph">
+      <h2>Packet stream<span class="sep">/</span>Serial telemetry</h2>
+      <div class="tstats">
+        <span>Saved<b id="logCount">0</b></span>
+        <span>Showing<b id="logShow">latest 15</b></span>
+        <span>Log<b id="logState">Recording</b></span>
+      </div>
+      <div class="tbtns">
+        <button class="btn btn-sm" id="btnPause">Pause</button>
+        <button class="btn btn-sm" id="btnClear">Clear</button>
+        <button class="btn btn-sm" id="btnCsv">Export CSV</button>
+      </div>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Time</th><th>X <span class="u">(mm)</span></th><th>Y <span class="u">(mm)</span></th><th>Distance <span class="u">(mm)</span></th><th>Bearing</th><th>Servo <span class="u">(µs)</span></th><th>Servo angle</th><th>Check</th></tr></thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const SERVO_MIN_US = 500;
+const SERVO_MAX_US = 2400;
+const TRAIL_MS = 1500;
+const STALE_MS = 1000;
+const LOG_MAX = 10000;
+const LOG_SHOW = 15;
+const DIST_TOLERANCE = 2;
+const SWEEP_FADE_MS = 900;
+
+const $ = id => document.getElementById(id);
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const S = {
+  port: null, reader: null, reading: false, loop: null,
+  demoTimer: null, buffer: '',
+  valid: 0, rejected: 0, mismatch: 0, rateCount: 0, rate: 0,
+  lastRaw: '', lastError: '', target: null, lastAt: 0,
+  trail: [], log: [], logPaused: false, logDirty: true,
+  rangeMm: 5000, sweep: true, trailOn: true,
+  detectedPort: null, device: null
+};
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const servoToDeg = us => clamp((us - SERVO_MIN_US) / (SERVO_MAX_US - SERVO_MIN_US) * 180, 0, 180);
+const bearingOf = (x, y) => Math.atan2(x, y) * 180 / Math.PI;
+function bearingFmt(b) { const r = Math.round(b); if (r === 0) return '000°'; return String(Math.abs(r)).padStart(3, '0') + '° ' + (r > 0 ? 'R' : 'L'); }
+function deg3(d) { return String(Math.round(d)).padStart(3, '0') + '°'; }
+function meters(mm) { const m = mm / 1000; return m >= 10 ? m.toFixed(1) : m.toFixed(2); }
+function ringLabel(mm) { const m = mm / 1000; return (Number.isInteger(m) ? m : m.toFixed(1)) + ' m'; }
+function fmtTime(d) { return d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0'); }
+function ringStep(rangeMm) { const m = rangeMm / 1000; return m <= 2 ? 500 : m <= 5 ? 1000 : m <= 10 ? 2000 : m <= 20 ? 5000 : 10000; }
+function tone(el, t) { el.dataset.tone = t; }
+
+const UI = { state: 'idle', text: 'Not connected' };
+function setStatus(state, text) {
+  UI.state = state; UI.text = text;
+  const alert = $('alert');
+  if (state === 'error') { alert.textContent = text; alert.hidden = false; }
+  else alert.hidden = true;
+  syncHeader();
+}
+
+function parseLine(line) {
+  line = line.trim();
+  if (!line) return null;
+  if (line.length < 3 || line[0] !== '|' || line[line.length - 1] !== '|') return { error: 'No start or end marker' };
+  const parts = line.slice(1, -1).split('/');
+  if (parts.length !== 4) return { error: 'Expected 4 values, got ' + parts.length };
+  if (!parts.every(p => /^-?\d+$/.test(p))) return { error: 'A value is not a number' };
+  const [x, y, dist, servoUs] = parts.map(Number);
+  return { x, y, dist, servoUs };
+}
+
+function onData(text) {
+  S.buffer += text;
+  let i;
+  while ((i = S.buffer.indexOf('\n')) >= 0) {
+    const line = S.buffer.slice(0, i);
+    S.buffer = S.buffer.slice(i + 1);
+    processLine(line);
+  }
+  if (S.buffer.length > 256) { reject(S.buffer, 'Line too long'); S.buffer = ''; }
+}
+
+function reject(raw, why) {
+  S.rejected++;
+  S.lastError = why + ': ' + raw.trim().slice(0, 60);
+}
+
+function processLine(line) {
+  const p = parseLine(line);
+  if (!p) return;
+  if (p.error) { reject(line, p.error); return; }
+
+  const now = performance.now();
+  const calc = Math.sqrt(p.x * p.x + p.y * p.y);
+  const diff = Math.abs(calc - p.dist);
+  const ok = diff <= DIST_TOLERANCE;
+  if (!ok) S.mismatch++;
+
+  S.valid++; S.rateCount++;
+  S.lastRaw = line.trim();
+  S.lastAt = now;
+  S.target = { ...p, calc, ok, diff, bearing: bearingOf(p.x, p.y), servoDeg: servoToDeg(p.servoUs) };
+  S.trail.push({ x: p.x, y: p.y, t: now });
+
+  if (!S.logPaused) {
+    S.log.push({ time: new Date(), ...S.target });
+    if (S.log.length > LOG_MAX) S.log.splice(0, S.log.length - LOG_MAX);
+    S.logDirty = true;
+  }
+}
+
+const hex4 = n => (n >>> 0).toString(16).padStart(4, '0');
+
+const USB_MAKERS = {
+  '2341': { family: 'Arduino', boards: {
+    '0001': 'Arduino Uno', '0043': 'Arduino Uno R3', '0010': 'Arduino Mega 2560', '0042': 'Arduino Mega 2560 R3',
+    '8036': 'Arduino Leonardo', '8037': 'Arduino Micro', '0058': 'Arduino Nano Every',
+    '0069': 'Arduino UNO R4 Minima', '1002': 'Arduino UNO R4 WiFi', '0070': 'Arduino Nano ESP32' } },
+  '2a03': { family: 'Arduino', boards: { '0043': 'Arduino Uno R3', '0042': 'Arduino Mega 2560 R3' } },
+  '2e8a': { family: 'Raspberry Pi Pico', boards: {
+    '0005': 'Raspberry Pi Pico (MicroPython)', '000a': 'Raspberry Pi Pico (C SDK or Arduino)' } },
+  '303a': { family: 'ESP32', boards: { '1001': 'ESP32-S3 / C3 (built-in USB)' } },
+  '0483': { family: 'STM32', boards: { '5740': 'STM32 board (virtual COM port)' } },
+  '239a': { family: 'Adafruit', boards: {} },
+  '1b4f': { family: 'SparkFun', boards: {} },
+  '2886': { family: 'Seeed Studio', boards: {} }
+};
+
+const USB_CHIPS = {
+  '1a86:7523': { chip: 'CH340', likely: 'an Arduino Uno or Nano clone, an ESP8266 (NodeMCU) or an ESP32 board' },
+  '1a86:5523': { chip: 'CH341', likely: 'an Arduino clone or an ESP8266 board' },
+  '1a86:55d4': { chip: 'CH9102', likely: 'an ESP32 dev board' },
+  '1a86:55d3': { chip: 'CH343', likely: 'an ESP32 dev board' },
+  '10c4:ea60': { chip: 'CP2102', likely: 'an ESP32 or ESP8266 dev board' },
+  '0403:6001': { chip: 'FTDI FT232R', likely: 'an older Arduino Nano or a USB-serial adapter' },
+  '0403:6015': { chip: 'FTDI FT231X', likely: 'an Arduino-compatible board or a USB-serial adapter' },
+  '067b:2303': { chip: 'PL2303', likely: 'a USB-serial adapter' }
+};
+
+const MATCH_TEXT = { exact: 'Exact model', maker: 'Maker only', chip: 'USB chip only', none: 'Not recognized' };
+
+function identifyPort(port) {
+  const info = (port && port.getInfo) ? port.getInfo() : {};
+  if (info.usbVendorId === undefined) {
+    return { name: 'Non-USB serial port', short: 'Serial port', family: 'Unknown', chip: '--', id: '--', match: 'none',
+      note: 'This port isn\'t a USB device (it may be Bluetooth), so its board type can\'t be read.' };
+  }
+  const vid = hex4(info.usbVendorId), pid = hex4(info.usbProductId || 0);
+  const id = (vid + ':' + pid).toUpperCase();
+  const maker = USB_MAKERS[vid];
+  if (maker) {
+    const board = maker.boards[pid];
+    if (board) return { name: board, short: board, family: maker.family, chip: 'Official board ID', id, match: 'exact', note: '' };
+    return { name: maker.family + ' board', short: maker.family + ' board', family: maker.family, chip: 'Official board ID', id, match: 'maker',
+      note: 'The maker is recognized, but not this exact model.' };
+  }
+  const chip = USB_CHIPS[vid + ':' + pid];
+  if (chip) {
+    return { name: 'Board with ' + chip.chip + ' chip', short: chip.chip + ' board', family: 'Unconfirmed', chip: chip.chip + ' chip', id, match: 'chip',
+      note: 'Many boards use the ' + chip.chip + ' USB chip, so the exact board can\'t be confirmed. It\'s most likely ' + chip.likely + '.' };
+  }
+  return { name: 'Unknown USB device', short: 'Unknown device', family: 'Unknown', chip: '--', id, match: 'none',
+    note: 'USB ID ' + id + ' isn\'t in the board list. Search this ID online to find the board.' };
+}
+
+function renderDevice() {
+  const d = S.device, connected = !!(S.port && S.port === S.detectedPort);
+  const h = $('hDev'), tag = $('devTag');
+  if (!d) {
+    tone(h, 'idle'); $('hDevText').textContent = 'None detected';
+    $('devName').textContent = 'No board detected';
+    tag.hidden = true;
+    ['devFamily', 'devChip', 'devId', 'devMatch'].forEach(id => $(id).textContent = '--');
+    $('devNote').textContent = ('serial' in navigator)
+      ? 'Plug in a board. The first time, select Connect and choose its port. After that, the console recognizes it as soon as it\'s plugged in.'
+      : '';
+  } else {
+    tone(h, connected ? 'ok' : 'info'); $('hDevText').textContent = d.short;
+    $('devName').textContent = d.name;
+    tag.hidden = false; tone(tag, connected ? 'ok' : 'info');
+    tag.textContent = connected ? 'Connected' : 'Plugged in';
+    $('devFamily').textContent = d.family;
+    $('devChip').textContent = d.chip;
+    $('devId').textContent = d.id;
+    $('devMatch').textContent = MATCH_TEXT[d.match];
+    $('devMatch').classList.toggle('warn', d.match === 'chip' || d.match === 'none');
+    $('devNote').textContent = d.note;
+  }
+  $('btnPick').hidden = !d || !!S.port;
+}
+
+function serialErrorText(e) {
+  const msg = (e && e.message) || '';
+  if (e.name === 'NetworkError' || /failed to open/i.test(msg)) return 'The port is busy. Close the Arduino Serial Monitor, then connect again.';
+  if (e.name === 'InvalidStateError') return 'That port is already open in another tab.';
+  return 'Couldn\'t connect: ' + msg;
+}
+
+async function connect(preferred) {
+  if (!('serial' in navigator)) return;
+  try {
+    const port = preferred || await navigator.serial.requestPort();
+    S.detectedPort = port; S.device = identifyPort(port);
+    renderDevice();
+    await port.open({ baudRate: Number($('baud').value) });
+    stopDemo();
+    S.port = port; S.reading = true; S.buffer = '';
+    setStatus('live', 'Connected at ' + $('baud').value + ' baud');
+    $('btnConnect').textContent = 'Disconnect';
+    $('baud').disabled = true;
+    $('btnDemo').disabled = true;
+    S.loop = readLoop();
+    S.loop.then(() => { if (S.reading) disconnect('The board was unplugged. Plug it back in and connect again.'); });
+  } catch (e) {
+    if (e.name === 'NotFoundError') return;
+    setStatus('error', serialErrorText(e));
+  }
+}
+
+async function readLoop() {
+  const dec = new TextDecoder();
+  while (S.port && S.port.readable && S.reading) {
+    S.reader = S.port.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await S.reader.read();
+        if (done) break;
+        if (value) onData(dec.decode(value, { stream: true }));
+      }
+    } catch (e) {
+      S.lastError = 'Serial read error: ' + e.message;
+    } finally {
+      S.reader.releaseLock();
+      S.reader = null;
+    }
+  }
+}
+
+async function disconnect(reason) {
+  S.reading = false;
+  try { if (S.reader) await S.reader.cancel(); } catch (e) {}
+  try { if (S.loop) await S.loop; } catch (e) {}
+  try { if (S.port) await S.port.close(); } catch (e) {}
+  S.port = null; S.loop = null;
+  $('btnConnect').textContent = 'Connect';
+  $('baud').disabled = false;
+  $('btnDemo').disabled = false;
+  if (reason) setStatus('error', reason);
+  else setStatus('idle', 'Disconnected');
+}
+
+const D = { step: 0 };
+
+function demoTick() {
+  const x = Math.round(Math.random() * 3000) - 1500;
+  const y = 300 + Math.round(Math.random() * 3700);
+  const dist = Math.floor(Math.sqrt(x * x + y * y));
+  D.step = (D.step + 1) % 198;
+  const us = Math.round(SERVO_MIN_US + (SERVO_MAX_US - SERVO_MIN_US) * (1 - Math.cos(2 * Math.PI * D.step / 198)) / 2);
+  let pkt = `|${x}/${y}/${dist}/${us}|\r\n`;
+  if (Math.random() < 0.02) pkt = pkt.slice(0, 4 + Math.floor(Math.random() * 6)) + '\r\n';
+  onData(pkt);
+}
+
+function startDemo() {
+  if (S.port || S.demoTimer) return;
+  S.demoTimer = setInterval(demoTick, 50);
+  $('btnDemo').textContent = 'Stop demo';
+  setStatus('demo', 'Demo running with simulated packets');
+}
+
+function stopDemo() {
+  if (!S.demoTimer) return;
+  clearInterval(S.demoTimer);
+  S.demoTimer = null;
+  $('btnDemo').textContent = 'Run demo';
+  if (!S.port) setStatus('idle', 'Not connected');
+}
+
+const cv = $('radar'), ctx = cv.getContext('2d');
+let CW = 0, CH = 0;
+const C = {
+  green: '115,245,166', green2: '62,170,122', cyan: '85,199,216', amber: '231,171,82',
+  t3: '#61767C', bg: '#0B1419', mono: '"IBM Plex Mono",ui-monospace,Consolas,monospace'
+};
+
+function geom(w) {
+  const narrow = w < 520;
+  const maxH = Math.max(280, window.innerHeight - 250);
+  let R = w / 2 - (narrow ? 26 : 52);
+  R = Math.max(90, Math.min(R, maxH - 74));
+  return { narrow, R, cx: w / 2, cy: R + 44, h: Math.round(R + 74) };
+}
+
+function resize() {
+  const w = $('wrap').clientWidth;
+  const h = geom(w).h;
+  if (w === CW && h === CH) return;
+  const dpr = window.devicePixelRatio || 1;
+  CW = w; CH = h;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  cv.style.height = h + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+new ResizeObserver(resize).observe($('wrap'));
+window.addEventListener('resize', resize);
+resize();
+
+function toPx(x, y, cx, cy, R) {
+  const d = Math.hypot(x, y);
+  let s = R / S.rangeMm, out = false;
+  if (d > S.rangeMm) { s = R / d; out = true; }
+  return [cx + x * s, cy - y * s, out];
+}
+
+function line(x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+function arc(cx, cy, r) { ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, 2 * Math.PI); ctx.stroke(); }
+function spoke(cx, cy, r0, r1, a) { const c = Math.cos(a), s = Math.sin(a); line(cx + c * r0, cy - s * r0, cx + c * r1, cy - s * r1); }
+
+function drawGrid(cx, cy, R, narrow) {
+  const major = ringStep(S.rangeMm), minor = major / 4;
+
+  ctx.fillStyle = 'rgba(62,170,122,0.035)';
+  ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.arc(cx, cy, R, Math.PI, 2 * Math.PI); ctx.closePath(); ctx.fill();
+
+  ctx.strokeStyle = `rgba(${C.green2},0.09)`; ctx.lineWidth = 1;
+  for (let mm = minor; mm < S.rangeMm; mm += minor) {
+    if (Math.abs(mm % major) < 1e-6) continue;
+    arc(cx, cy, R * mm / S.rangeMm);
+  }
+  for (let a = 10; a < 180; a += 10) if (a % 30) spoke(cx, cy, R * 0.12, R, a * Math.PI / 180);
+
+  ctx.strokeStyle = `rgba(${C.green2},0.32)`;
+  for (let mm = major; mm < S.rangeMm - 1; mm += major) arc(cx, cy, R * mm / S.rangeMm);
+  for (let a = 30; a < 180; a += 30) if (a !== 90) spoke(cx, cy, 0, R, a * Math.PI / 180);
+
+  ctx.save(); ctx.setLineDash([2, 4]); ctx.strokeStyle = `rgba(${C.cyan},0.35)`;
+  spoke(cx, cy, 0, R, Math.PI / 2); ctx.restore();
+
+  ctx.strokeStyle = `rgba(${C.green2},0.6)`;
+  for (let a = 0; a <= 180; a += 2) {
+    const len = a % 10 === 0 ? 7 : 3;
+    spoke(cx, cy, R - len, R, a * Math.PI / 180);
+  }
+
+  ctx.strokeStyle = `rgba(${C.green},0.55)`; ctx.lineWidth = 1.25;
+  arc(cx, cy, R);
+  line(cx - R - 8, cy, cx + R + 8, cy);
+
+  ctx.fillStyle = `rgba(${C.cyan},0.85)`;
+  ctx.font = `500 10.5px ${C.mono}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let mm = major; mm <= S.rangeMm + 1; mm += major) {
+    const r = R * mm / S.rangeMm, t = ringLabel(mm);
+    ctx.fillText(t, cx + r, cy + 7);
+    if (!narrow) ctx.fillText(t, cx - r, cy + 7);
+  }
+
+  ctx.textBaseline = 'middle';
+  for (let a = 30; a <= 150; a += 30) {
+    const r = a * Math.PI / 180, b = 90 - a;
+    const t = b === 0 ? '000°' : String(Math.abs(b)).padStart(3, '0') + '° ' + (b > 0 ? 'R' : 'L');
+    ctx.fillText(t, cx + Math.cos(r) * (R + 24), cy - Math.sin(r) * (R + 16));
+  }
+
+  ctx.fillStyle = `rgb(${C.green})`;
+  ctx.beginPath(); ctx.moveTo(cx, cy - 8); ctx.lineTo(cx - 5.5, cy + 1); ctx.lineTo(cx + 5.5, cy + 1); ctx.closePath(); ctx.fill();
+}
+
+const sweepHist = [];
+function drawSweep(cx, cy, R, now, t) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, CW, cy); ctx.clip();
+  ctx.lineWidth = 2;
+  for (const h of sweepHist) {
+    const a = 1 - (now - h.at) / SWEEP_FADE_MS;
+    if (a <= 0) continue;
+    ctx.strokeStyle = `rgba(${C.green},${(a * 0.16).toFixed(3)})`;
+    spoke(cx, cy, 0, R, h.deg * Math.PI / 180);
+  }
+  const ang = t.servoDeg * Math.PI / 180;
+  ctx.strokeStyle = `rgb(${C.green})`; ctx.lineWidth = 1.5;
+  ctx.shadowColor = `rgba(${C.green},0.6)`; ctx.shadowBlur = 6;
+  spoke(cx, cy, 0, R, ang);
+  ctx.restore();
+}
+
+function drawTrail(cx, cy, R, now) {
+  for (const p of S.trail) {
+    const [px, py] = toPx(p.x, p.y, cx, cy, R);
+    const a = (1 - (now - p.t) / TRAIL_MS) * 0.7;
+    ctx.fillStyle = `rgba(${C.green2},${a.toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(px, py, 2, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawTarget(cx, cy, R, t, live, now) {
+  const [px, py, out] = toPx(t.x, t.y, cx, cy, R);
+  const col = live ? C.green : C.amber;
+  const alpha = live ? 1 : 0.65;
+
+  if (live && !reduceMotion) {
+    const ph = (now % 1400) / 1400;
+    ctx.strokeStyle = `rgba(${C.green},${((1 - ph) * 0.45).toFixed(3)})`; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(px, py, 7 + ph * 16, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = `rgb(${col})`; ctx.fillStyle = `rgb(${col})`; ctx.lineWidth = 1.25;
+
+  const s = 9, k = 4;
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([dx, dy]) => {
+    ctx.beginPath();
+    ctx.moveTo(px + dx * s, py + dy * (s - k)); ctx.lineTo(px + dx * s, py + dy * s); ctx.lineTo(px + dx * (s - k), py + dy * s);
+    ctx.stroke();
+  });
+  ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+  out ? ctx.stroke() : ctx.fill();
+
+  const text = out ? 'BEYOND ' + ringLabel(S.rangeMm).toUpperCase() : meters(t.dist) + ' m';
+  ctx.font = `500 11.5px ${C.mono}`;
+  const tw = ctx.measureText(text).width;
+  const goLeft = px > CW - tw - 70, goDown = py < 56;
+  const lx = px + (goLeft ? -28 : 28), ly = py + (goDown ? 26 : -26);
+  ctx.strokeStyle = `rgba(${col},0.7)`; ctx.lineWidth = 1;
+  line(px + (goLeft ? -10 : 10), py + (goDown ? 10 : -10), lx, ly);
+  const bx = goLeft ? lx - tw - 12 : lx, by = ly - 10;
+  ctx.fillStyle = 'rgba(8,15,20,0.92)'; ctx.fillRect(bx, by, tw + 12, 20);
+  ctx.strokeStyle = `rgba(${col},0.55)`; ctx.strokeRect(bx + 0.5, by + 0.5, tw + 11, 19);
+  ctx.fillStyle = `rgb(${col})`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, bx + 6, ly + 0.5);
+  ctx.globalAlpha = 1;
+}
+
+let shownTarget = null, lastStats = 0, lastLog = 0;
+function frame() {
+  const now = performance.now();
+  const { cx, cy, R, narrow } = geom(CW);
+  ctx.clearRect(0, 0, CW, CH);
+
+  const t = S.target;
+  if (t !== shownTarget) {
+    if (t) sweepHist.push({ deg: t.servoDeg, at: S.lastAt }); else sweepHist.length = 0;
+    updateReadings(t); shownTarget = t;
+  }
+  while (sweepHist.length && now - sweepHist[0].at > SWEEP_FADE_MS) sweepHist.shift();
+
+  drawGrid(cx, cy, R, narrow);
+  const live = t && now - S.lastAt < STALE_MS;
+  if (S.sweep && live) drawSweep(cx, cy, R, now, t);
+  S.trail = S.trail.filter(p => now - p.t <= TRAIL_MS);
+  if (S.trailOn) drawTrail(cx, cy, R, now);
+  if (t) drawTarget(cx, cy, R, t, live, now);
+
+  if (now - lastStats > 200) { updateStats(now); lastStats = now; }
+  if (S.logDirty && now - lastLog > 250) { renderLog(); S.logDirty = false; lastLog = now; }
+
+  requestAnimationFrame(frame);
+}
+
+function updateReadings(t) {
+  $('empty').hidden = !!t;
+  ['ovS', 'ovX', 'ovB', 'ovT'].forEach(id => $(id).hidden = !t);
+  if (!t) {
+    ['rdDist', 'tb', 'tx', 'ty', 'td', 'tc', 'ts', 'tp'].forEach(id => $(id).textContent = '--');
+    $('tc').classList.remove('warn');
+    return;
+  }
+  $('rdDist').textContent = meters(t.dist);
+  $('tb').textContent = bearingFmt(t.bearing);
+  $('tx').innerHTML = t.x + '<small>mm</small>';
+  $('ty').innerHTML = t.y + '<small>mm</small>';
+  $('td').innerHTML = t.dist + '<small>mm</small>';
+  $('tc').innerHTML = Math.round(t.calc) + '<small>mm</small>';
+  $('tc').classList.toggle('warn', !t.ok);
+  $('ts').textContent = deg3(t.servoDeg);
+  $('tp').innerHTML = t.servoUs + '<small>µs</small>';
+  $('lastRaw').textContent = S.lastRaw;
+
+  $('ovServo').textContent = deg3(t.servoDeg);
+  $('ovXY').textContent = t.x + ' / ' + t.y;
+  $('ovBearing').textContent = bearingFmt(t.bearing);
+  $('ovTgt').textContent = meters(t.dist) + ' m';
+}
+
+function syncHeader() {
+  const link = $('hLink'), serial = $('hSerial'), mode = $('hMode');
+  if (UI.state === 'live') { tone(link, 'ok'); $('hLinkText').textContent = 'Connected'; }
+  else if (UI.state === 'error') { tone(link, 'bad'); $('hLinkText').textContent = 'Fault'; }
+  else { tone(link, 'idle'); $('hLinkText').textContent = UI.state === 'idle' && UI.text === 'Disconnected' ? 'Disconnected' : 'Not connected'; }
+
+  if (S.port) { tone(serial, 'ok'); serial.textContent = 'Open, ' + $('baud').value; }
+  else { tone(serial, 'idle'); serial.textContent = 'Closed'; }
+
+  if (S.port) { tone(mode, 'ok'); mode.textContent = 'Live'; }
+  else if (S.demoTimer) { tone(mode, 'warn'); mode.textContent = 'Demo, simulated'; }
+  else { tone(mode, 'idle'); mode.textContent = 'Standby'; }
+
+  const btn = $('btnConnect');
+  btn.classList.toggle('is-open', !!S.port);
+  $('btnDemo').setAttribute('aria-pressed', S.demoTimer ? 'true' : 'false');
+  $('sSrc').textContent = S.port ? 'Serial port' : S.demoTimer ? 'Demo generator' : 'None';
+  renderDevice();
+}
+
+function updateStats(now) {
+  syncHeader();
+  const hr = $('hRate');
+  hr.textContent = S.rate + '/s';
+  tone(hr, S.rate > 0 ? (S.port ? 'ok' : 'warn') : 'idle');
+
+  $('sRate').innerHTML = S.rate + '<small>/s</small>';
+  $('sValid').textContent = S.valid;
+  $('sRej').textContent = S.rejected;
+  $('sRej').classList.toggle('warn', S.rejected > 0);
+  $('sMis').textContent = S.mismatch;
+  $('sMis').classList.toggle('warn', S.mismatch > 0);
+  if (!S.target) $('lastRaw').textContent = S.lastRaw;
+  $('lastErr').textContent = S.lastError;
+
+  const t = S.target, live = t && now - S.lastAt < STALE_MS;
+  const sig = $('sigTag'), sub = $('rdSub'), tag = $('scopeTag'), modeTxt = $('scopeMode');
+  if (!t) {
+    tone(sig, 'idle'); sub.textContent = S.port ? 'Waiting for packets' : 'No target';
+    tone(tag, 'idle'); tag.textContent = 'No signal';
+  } else if (live) {
+    const demo = !S.port && S.demoTimer;
+    tone(sig, demo ? 'info' : 'ok'); sub.textContent = demo ? 'Simulated signal' : 'Signal live';
+    tone(tag, demo ? 'info' : 'ok'); tag.textContent = demo ? 'Simulated' : 'Tracking';
+  } else {
+    const ago = ((now - S.lastAt) / 1000).toFixed(1);
+    tone(sig, 'warn'); sub.textContent = 'Signal lost ' + ago + ' s ago';
+    tone(tag, 'warn'); tag.textContent = 'Signal lost';
+  }
+  modeTxt.textContent = S.port ? 'Live tracking' : S.demoTimer ? 'Demo data' : 'Standby';
+
+  $('ovRange').textContent = ringLabel(S.rangeMm);
+  $('scopeScale').textContent = 'Rings every ' + ringLabel(ringStep(S.rangeMm));
+}
+
+function renderLog() {
+  const rows = S.log.slice(-LOG_SHOW).reverse().map(r =>
+    `<tr><td>${fmtTime(r.time)}</td><td>${r.x}</td><td>${r.y}</td><td>${r.dist}</td><td>${bearingFmt(r.bearing)}</td>` +
+    `<td>${r.servoUs}</td><td>${deg3(r.servoDeg)}</td>` +
+    `<td>${r.ok ? '<span class="chk ok">OK</span>' : '<span class="chk warn">Off by ' + Math.round(r.diff) + ' mm</span>'}</td></tr>`
+  ).join('');
+  $('logBody').innerHTML = rows || '<tr><td class="none" colspan="8">Packets appear here as they arrive. Export CSV saves everything in the log.</td></tr>';
+  $('logCount').textContent = S.log.length.toLocaleString();
+  $('logShow').textContent = 'latest ' + Math.min(LOG_SHOW, S.log.length);
+  $('logState').textContent = S.logPaused ? 'Paused' : 'Recording';
+  $('logState').style.color = S.logPaused ? 'var(--amber)' : '';
+}
+
+function exportCsv() {
+  if (!S.log.length) return;
+  const head = 'time,x_mm,y_mm,distance_mm,computed_distance_mm,bearing_deg,servo_us,servo_deg,distance_check';
+  const lines = S.log.map(r => [
+    r.time.toISOString(), r.x, r.y, r.dist, r.calc.toFixed(1), r.bearing.toFixed(1),
+    r.servoUs, r.servoDeg.toFixed(1), r.ok ? 'ok' : 'mismatch'
+  ].join(','));
+  const blob = new Blob([head + '\n' + lines.join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'aegis-log-' + new Date().toISOString().replace(/[:.]/g, '-') + '.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function clearAll() {
+  S.log = []; S.trail = []; S.target = null;
+  S.valid = 0; S.rejected = 0; S.mismatch = 0;
+  S.lastRaw = ''; S.lastError = '';
+  S.logDirty = true;
+}
+
+$('btnConnect').onclick = () => S.port ? disconnect() : connect(S.detectedPort);
+$('btnPick').onclick = () => connect();
+$('btnDemo').onclick = () => S.demoTimer ? stopDemo() : startDemo();
+$('range').onchange = e => { S.rangeMm = Number(e.target.value); };
+$('optSweep').onchange = e => { S.sweep = e.target.checked; };
+$('optTrail').onchange = e => { S.trailOn = e.target.checked; };
+$('btnPause').onclick = () => {
+  S.logPaused = !S.logPaused;
+  $('btnPause').textContent = S.logPaused ? 'Resume' : 'Pause';
+  S.logDirty = true;
+};
+$('btnClear').onclick = clearAll;
+$('btnCsv').onclick = exportCsv;
+
+if ('serial' in navigator) {
+  navigator.serial.addEventListener('connect', e => {
+    if (S.port) return;
+    S.detectedPort = e.target; S.device = identifyPort(e.target);
+    if (UI.state === 'error') setStatus('idle', 'Not connected');
+    renderDevice();
+  });
+  navigator.serial.addEventListener('disconnect', e => {
+    if (S.port && e.target === S.port) disconnect('The board was unplugged. Plug it back in and connect again.');
+    if (e.target === S.detectedPort) { S.detectedPort = null; S.device = null; renderDevice(); }
+  });
+  navigator.serial.getPorts().then(ports => {
+    if (!S.detectedPort && ports.length) {
+      S.detectedPort = ports[ports.length - 1]; S.device = identifyPort(S.detectedPort);
+      renderDevice();
+    }
+  }).catch(() => {});
+} else {
+  $('unsupported').style.display = 'block';
+  $('btnConnect').disabled = true;
+}
+
+function tickClock() { $('hClock').textContent = new Date().toTimeString().slice(0, 8); }
+tickClock(); setInterval(tickClock, 1000);
+
+setInterval(() => { S.rate = S.rateCount; S.rateCount = 0; }, 1000);
+renderLog();
+syncHeader();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
